@@ -1,0 +1,32 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# PyCharm settings
+.idea/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# macOS system files
+.DS_Store
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Testing cache
+.pytest_cache/
+.coverage
+
+# Local datasets
+data/raw/
+data/processed/
+
+# Log files
+*.log
