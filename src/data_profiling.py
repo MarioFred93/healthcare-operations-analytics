@@ -2,8 +2,8 @@ import pandas as pd
 
 # CHANGED load_data accepts file path and an optional boolean value.
 #if no boolean value supplied, it defaults to true.
-def load_data(file_path, keep_default_na=True):
-    df = pd.read_csv(file_path, keep_default_na=keep_default_na)
+def load_data(file_path, keep_default_na=True, nrows=None):
+    df = pd.read_csv(file_path, keep_default_na=keep_default_na, nrows=nrows)
     return df
 
 def inspect_structure(df) :
@@ -16,8 +16,8 @@ def inspect_structure(df) :
     print(df.columns)
     # display data types
     print(df.dtypes)
-    # display dataset summary
-    df.info()
+    # display dataset summary UPDATE for memory consumption
+    df.info(memory_usage='deep')
 
 # data profiling code block
 def assess_missing_values(df) :
@@ -139,19 +139,24 @@ def validate_numerical_ranges(df, numerical_columns) :
 
 
 def main():
-    file_path = "data/raw/uci_diabetes/diabetic_data.csv"
+    # dataset 1
+    uci_file_path = "data/raw/uci_diabetes/diabetic_data.csv"
+    # dataset 2
+    sparcs_file_path = "data/raw/sparcs/hospital_inpatient_discharges_2024.csv"
 
-    df = load_data(file_path)
+    # load data functions
+    uci_df = load_data(uci_file_path)
+    sparcs_df = load_data(sparcs_file_path)
 
-    inspect_structure(df)
+    inspect_structure(uci_df)
 
-    assess_missing_values(df)
+    assess_missing_values(uci_df)
 
     cols_to_check = ["max_glu_serum", "A1Cresult"]
 
-    investigate_ingestion(df, file_path, cols_to_check)
+    investigate_ingestion(uci_df, uci_file_path, cols_to_check)
 
-    validate_identifiers(df)
+    validate_identifiers(uci_df)
 
     categorical_columns = [
         "race",
@@ -165,7 +170,7 @@ def main():
         "admission_source_id"
     ]
 
-    assess_categorical_values(df, categorical_columns)
+    assess_categorical_values(uci_df, categorical_columns)
 
     numerical_columns = [
         "time_in_hospital",
@@ -177,7 +182,51 @@ def main():
         "number_inpatient",
         "number_diagnoses"
     ]
-    validate_numerical_ranges(df, numerical_columns)
+    validate_numerical_ranges(uci_df, numerical_columns)
+
+    print("\n================ SPARCS DATASET ==============")
+    inspect_structure(sparcs_df)
+    assess_missing_values(sparcs_df)
+
+    sparcs_categorical_columns = [
+        "Health Service Area",
+        "Age Group",
+        "Gender",
+        "Race",
+        "Ethnicity",
+        "Type of Admission",
+        "Patient Disposition",
+        "APR Severity of Illness Description",
+        "Emergency Department Indicator",
+        "Length of Stay"
+    ]
+
+    assess_categorical_values(sparcs_df, sparcs_categorical_columns)
+
+    sparcs_numerical_columns = [
+        "Total Charges",
+        "Total Costs"
+    ]
+
+    validate_numerical_ranges(sparcs_df, sparcs_numerical_columns)
+
+    print(sparcs_df["Birth Weight"].dtype)
+
+    print(sparcs_df["Birth Weight"].map(type).value_counts())
+
+    print(sparcs_df["Birth Weight"].value_counts(dropna=False))
+
+    birth_weight = sparcs_df["Birth Weight"]
+
+    converted_weight = pd.to_numeric(
+        birth_weight, errors="coerce"
+    )
+
+    invalid_values = birth_weight.notna() & converted_weight.isna()
+
+    print("Invalid numerical values:", invalid_values.sum())
+    print(birth_weight[invalid_values].value_counts())
+
 
 
 
