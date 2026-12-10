@@ -56,3 +56,33 @@ for col in cols_to_check:
     print("unique values:", raw_df[col].unique())
     print(df[col].value_counts(dropna=False))
 
+# Duplicate and primary key validation
+
+# 1. total duplicate rows (beyond the occurrence)
+total_duplicate_rows = df.duplicated().sum()
+print("\nTotal duplicate rows:", total_duplicate_rows)
+
+# 2. duplicate encounter_id values
+duplicate_encounters = df['encounter_id'].duplicated().sum()
+print("\nTotal duplicate encounters:", duplicate_encounters)
+
+# 3. missing values in both identifiers
+missing_encounter_id = df['encounter_id'].isnull().sum()
+missing_patient_nbr = df['patient_nbr'].isnull().sum()
+print("\nTotal missing encounter_IDs:", missing_encounter_id)
+print("\nTotal missing patient_nbr:", missing_patient_nbr)
+# 4. total unique encounter ids
+unique_encounters = df['encounter_id'].nunique()
+print("\nTotal unique encounters:", unique_encounters)
+
+# 5. total number of unique patient_ids
+unique_patient_nbr = df['patient_nbr'].nunique()
+print("\nTotal unique patient nbr:", unique_patient_nbr)
+
+# 6. count of patient with multiple encounters
+multi_encounter_patients = (df['patient_nbr'].value_counts() > 1).sum()
+print("\nPatients with multiple encounters:", multi_encounter_patients)
+
+# 7. count of encounters beyond first per patient
+additional_encounters = unique_encounters - unique_patient_nbr
+print("\nEncounters beyond the first visit:", additional_encounters)
