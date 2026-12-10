@@ -542,9 +542,486 @@ The function calculates:
 
 | Numerical Field | Min | Max | Mean | Median | Std. Dev. |
 |---|---:|---:|---:|---:|---:|
-| Length
+| Length of stay | 1 | 14 | 4.40 | 4 | 2.99 |
+| Laboratory procedures | 1 | 132 | 43.10 | 44 | 19.67 |
+| Procedures | 0 | 6 | 1.34 | 1 | 1.71 |
+| Medications | 1 | 81 | 16.02 | 15 | 8.13 |
+| Previous outpatient visits | 0 | 42 | 0.37 | 0 | 1.27 |
+| Previous emergency visits | 0 | 76 | 0.20 | 0 | 0.93 |
+| Previous inpatient visits | 0 | 21 | 0.64 | 0 | 1.26 |
+| Number of diagnoses | 1 | 16 | 7.42 | 8 | 1.93 |
+
+### Data Quality Findings
+
+- No missing numerical values were identified in the assessed columns.
+- No negative numerical values were identified.
+- Zero values represent legitimate observations in several utilization columns.
+- Previous healthcare utilization counts demonstrate right-skewed distributions.
+- Extreme numerical observations require investigation rather than automatic removal.
+
+### Technical Decisions
+
+- Preserve legitimate zero values.
+- Investigate unusual observations before implementing exclusions.
+- Use both mean and median values to evaluate numerical distributions.
+- Maintain original numerical values during preliminary profiling.
+
+### Business Significance
+
+Numerical profiling establishes preliminary hospital utilization metrics and provides a foundation for investigating relationships between previous healthcare utilization, clinical complexity, hospital length of stay, and readmission outcomes.
+
+### Lessons Learned
+
+- Numerical profiling helps identify potential data quality issues.
+- Mean and median values provide different perspectives on distributions.
+- Extreme observations are not necessarily incorrect.
+- Numerical validation must consider the business meaning of each field.
+- Preliminary descriptive statistics do not establish causal relationships.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `30df406`
+- Message: `Add categorical and numerical data profiling`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 011 — SPARCS Data Profiling
+
+**Date:** December 10, 2026  
+**Assignment:** 2.6  
+**Status:** Complete
+
+### Objective
+
+Conduct a comprehensive assessment of the SPARCS dataset to identify structural characteristics, missing information, categorical distributions, numerical ranges, and potential data quality issues.
+
+### Implementation
+
+- Extended the existing data loading function to support optional sample sizes.
+- Conducted initial profiling using 10,000 records.
+- Evaluated memory requirements using deep memory inspection.
+- Verified that the development environment had sufficient memory for full dataset profiling.
+- Executed structural, categorical, numerical, and missing-value assessments against the complete dataset.
+- Investigated inconsistent data types within the Birth Weight column.
+
+### Dataset Processing
+
+| Metric | Result |
+|---|---:|
+| Initial sample size | 10,000 |
+| Full dataset records | 2,196,737 |
+| Original columns | 33 |
+| Raw CSV file size | Approximately 931 MB |
+| Sample DataFrame memory usage | Approximately 14.8 MB |
+| Full DataFrame memory usage | Approximately 3.2 GB |
+| Available system memory capacity | 48 GB |
+
+### Verified Findings
+
+| Metric | Result |
+|---|---:|
+| New York City discharge records | 996,124 |
+| Emergency admissions | 1,460,204 |
+| Discharges involving emergency department services | 1,377,141 |
+| Missing birth weight values | 1,988,915 |
+| Explicit unknown birth weight values | 122 |
+| Convertible numerical birth weights | 207,700 |
+| Average hospital charges | $90,625.43 |
+| Average estimated hospital costs | $26,416.58 |
+| Median hospital charges | $47,243.79 |
+| Median estimated hospital costs | $14,110.45 |
+
+### Challenges and Solutions
+
+The Birth Weight column generated a mixed-data-type warning during ingestion.
+
+I investigated the column by examining its underlying Python data types, value distributions, and numerical conversion results.
+
+The investigation involved:
+
+- Inspecting the column's inferred data type.
+- Identifying underlying Python data types using `.map(type)`.
+- Examining category frequencies using `.value_counts()`.
+- Attempting numerical conversion using `pd.to_numeric()` with `errors="coerce"`.
+- Using Boolean filtering to distinguish existing null values from non-null values that could not be converted.
+
+The investigation identified 122 non-null values represented by the classification `UNKN`.
+
+No permanent transformations were applied during profiling.
+
+### Technical Decisions
+
+- Process the complete dataset using the available system memory.
+- Preserve the original raw dataset.
+- Retain meaningful unknown classifications.
+- Preserve top-coded length-of-stay information.
+- Investigate extreme financial values rather than automatically removing them.
+- Maintain independent UCI and SPARCS analytical pipelines.
+- Avoid automatically removing identical SPARCS records because unique source discharge identifiers are unavailable.
+
+### Testing and Validation
+
+- Successfully executed initial sample profiling.
+- Successfully executed full dataset profiling.
+- Confirmed dataset dimensions against the source portal.
+- Verified missing-value distributions.
+- Identified mixed numerical and categorical birth weight values.
+- Assessed financial ranges and distributions.
+- Confirmed that original source files remained unchanged.
+
+### Business Significance
+
+The SPARCS dataset provides a foundation for evaluating hospital costs, discharge volumes, clinical complexity, emergency department utilization, and geographic differences in healthcare resource utilization.
+
+The dataset does not contain patient identifiers suitable for tracking readmissions and will therefore remain analytically independent from the UCI dataset.
+
+### Lessons Learned
+
+- Initial samples may not accurately represent complete dataset distributions.
+- Data type warnings can identify underlying data quality issues.
+- Numerical conversion can investigate invalid values without permanently modifying source data.
+- Missing information and explicit unknown classifications require different treatment.
+- Memory profiling supports informed data processing decisions.
+- Large datasets require consideration of processing efficiency and downstream reporting limitations.
+
+### Interview Talking Point
+
+During my healthcare analytics project, I profiled a dataset containing approximately 2.2 million inpatient discharge records.
+
+I began with a smaller sample to understand the dataset structure and estimate memory requirements before processing the complete dataset.
+
+During full profiling, I identified a mixed-data-type warning and investigated the affected column using numerical conversion and Boolean filtering.
+
+This allowed me to distinguish existing missing values from explicitly recorded unknown classifications without modifying the original source data.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `4387fd7`
+- Message: `Complete SPARCS profiling and data type investigation`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 012 — Data Quality Assessment and Documentation
+
+**Date:** December 10, 2026  
+**Assignment:** 2.7  
+**Status:** Complete
+
+### Objective
+
+Create a comprehensive data quality report documenting identified issues, analytical limitations, and proposed resolutions across both healthcare datasets.
+
+### Implementation
+
+Created `docs/data_quality_report.md` to document the results of the completed profiling assessments.
+
+The report contains:
+
+1. Executive summary.
+2. Dataset overview.
+3. Data completeness assessment.
+4. Data uniqueness assessment.
+5. Data type consistency assessment.
+6. Categorical data assessment.
+7. Numerical data assessment.
+8. Identified issues and proposed resolutions.
+9. Analytical limitations.
+10. Conclusion.
+
+### Assessment Scope
+
+| Dataset | Records | Original Columns |
+|---|---:|---:|
+| UCI Diabetes | 101,766 | 50 |
+| SPARCS | 2,196,737 | 33 |
+| Combined processing scope | 2,298,503 | 83 |
+
+The combined processing scope represents records from two independent datasets rather than a unified patient population.
+
+### Key Findings
+
+- UCI encounter identifiers are unique and non-null.
+- UCI patient identifiers repeat across multiple encounters.
+- Several UCI columns contain substantial missing information.
+- Default Pandas ingestion converts meaningful laboratory classifications into null values.
+- SPARCS contains mixed numerical and categorical birth weight information.
+- SPARCS length-of-stay information includes top-coded observations.
+- Financial variables contain extreme observations and a small number of zero values.
+- SPARCS does not contain patient identifiers suitable for readmission tracking.
+
+### Data Quality Dimensions
+
+| Dimension | Assessment |
+|---|---|
+| Completeness | Missing values and unknown classifications investigated. |
+| Uniqueness | UCI encounter and patient identifiers evaluated. |
+| Consistency | Data types and categorical representations assessed. |
+| Validity | Numerical ranges and unexpected values investigated. |
+| Accuracy | Source verification and additional validation required during implementation. |
+| Integrity | Preliminary identifier relationships established. |
+
+### Technical Decisions
+
+- Document data quality issues before implementing transformations.
+- Preserve original source information.
+- Avoid unsupported data imputation.
+- Establish column-specific missing-value treatment.
+- Investigate unusual observations before excluding records.
+- Maintain independent analytical models for both datasets.
+- Prioritize issues according to their potential analytical impact.
+
+### Business Significance
+
+Documenting data quality issues before analysis reduces the risk of producing misleading KPIs, unsupported recommendations, and inconsistent analytical results.
+
+The report establishes the requirements that will guide the data cleaning and transformation phase.
+
+### Lessons Learned
+
+Data quality assessment involves more than identifying missing or duplicate values. It requires understanding the business meaning of each field and evaluating how data limitations affect analytical reliability.
+
+Documenting these issues before cleaning provides a structured foundation for reproducible transformations and validation.
+
+### Interview Talking Point
+
+Before implementing data cleaning, I created a comprehensive data quality assessment covering more than 2.29 million records across two independent healthcare datasets.
+
+I documented missing information, identifier integrity, inconsistent data types, categorical distributions, numerical ranges, and analytical limitations.
+
+The assessment helped establish transformation requirements while ensuring that meaningful unknown classifications and legitimate observations were preserved.
+
+### Completion Checklist
+
+- [x] Data quality findings documented.
+- [x] Identified issues categorized.
+- [x] Proposed resolutions documented.
+- [x] Analytical limitations documented.
+- [x] Source references included.
+- [x] Data quality report reviewed.
+- [x] Data quality report committed to GitHub.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `96c887b`
+- Message: `Document comprehensive data quality assessment`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 013 — Data Dictionary Development
+
+**Date:** December 10, 2026  
+**Assignment:** 2.8  
+**Status:** Complete — Pre-cleaning version
+
+### Objective
+
+Develop a centralized technical reference defining source fields, expected database types, proposed transformations, analytical variables, and KPI calculations.
+
+### Implementation
+
+Created `docs/data_dictionary.md` to establish consistent documentation standards across both datasets.
+
+The document includes:
+
+- Dataset descriptions and record granularity.
+- Original source column definitions.
+- Expected PostgreSQL data types.
+- Missing-value representations.
+- Proposed transformation requirements.
+- Derived analytical variables.
+- KPI definitions.
+- Data integrity standards.
+- Column naming conventions.
+- Data governance requirements.
+- Source references and version history.
+
+### Documentation Results
+
+| Deliverable | Result |
+|---|---:|
+| UCI source fields documented | 50 |
+| SPARCS source fields documented | 33 |
+| Total original fields documented | 83 |
+| Proposed derived variables | 25 |
+| Proposed KPI definitions | 20 |
+| Documentation version | 1.0 |
+
+### Technical Decisions
+
+- Use snake_case naming conventions for processed data and database structures.
+- Preserve formatted identifiers and diagnosis codes as strings.
+- Use fixed-precision numerical types for financial information.
+- Establish Boolean indicators for selected analytical classifications.
+- Maintain separate analytical structures for UCI and SPARCS.
+- Preserve original classifications when creating derived variables.
+- Establish consistent KPI denominators and eligibility rules.
+- Maintain traceability between source fields and transformed fields.
+
+### Proposed Database Standards
+
+| Data Type | Intended Use |
+|---|---|
+| BIGINT | Unique identifiers and generated keys |
+| INTEGER | Aggregated counts and numerical measurements |
+| SMALLINT | Smaller numerical counts and classification codes |
+| VARCHAR | Categorical information and formatted identifiers |
+| BOOLEAN | Derived analytical indicators |
+| NUMERIC(15,2) | Financial information |
+
+### Challenges and Solutions
+
+The datasets contain different record granularities, classification systems, reporting periods, and analytical capabilities.
+
+To address these differences, I documented each dataset independently and established dataset-specific derived variables and KPI definitions.
+
+Source field definitions, classification mappings, database types, and transformation rules remain subject to final verification during implementation.
+
+### Business Significance
+
+The data dictionary establishes a consistent technical foundation for data preparation, PostgreSQL database development, SQL analysis, statistical analysis, Excel verification, and Tableau reporting.
+
+Documented KPI definitions will help ensure that analytical results remain consistent across different tools when equivalent filters and eligibility rules are applied.
+
+### Lessons Learned
+
+- Data dictionaries establish consistency between data engineering and analytical reporting.
+- Database data types should reflect the meaning of the data rather than its initial inferred type.
+- KPI definitions must specify appropriate populations and denominators.
+- Derived variables must remain traceable to their original source fields.
+- Technical documentation should evolve alongside the implementation.
+- Independent datasets should not be combined without compatible identifiers and appropriate analytical justification.
+
+### Interview Talking Point
+
+I developed a pre-cleaning data dictionary covering 83 original fields across two healthcare datasets.
+
+The documentation included proposed database types, missing-value standards, transformation requirements, 25 derived variables, and 20 KPI definitions.
+
+This established a consistent foundation for implementing reproducible data pipelines and reconciling analytical results across Python, PostgreSQL, Excel, and Tableau.
+
+### Completion Checklist
+
+- [x] All UCI source fields documented.
+- [x] All SPARCS source fields documented.
+- [x] Proposed database data types documented.
+- [x] Proposed derived variables documented.
+- [x] KPI definitions documented.
+- [x] Missing-value standards documented.
+- [x] References included.
+- [x] Data dictionary reviewed and corrected.
+- [x] Data dictionary committed to GitHub.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `abd2c60`
+- Message: `Document source fields, derived variables and KPI definitions`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Phase 2 — Completion Summary
+
+**Completion Date:** December 10, 2026  
+**Status:** Complete  
+**Completion:** 100%
+
+### Assignment Results
+
+| Assignment | Description | Status |
+|---|---|---|
+| 2.1 | Initial dataset structure assessment | Complete |
+| 2.2 | Missing-value assessment | Complete |
+| 2.2.1 | Data ingestion investigation | Complete |
+| 2.3 | Duplicate and primary key validation | Complete |
+| 2.3.1 | Code refactoring and modularization | Complete |
+| 2.4 | Categorical data profiling | Complete |
+| 2.5 | Numerical data profiling | Complete |
+| 2.6 | SPARCS data profiling | Complete |
+| 2.7 | Data quality report | Complete |
+| 2.8 | Data dictionary | Complete |
+
+### Completed Deliverables
+
+| File | Purpose | Status |
+|---|---|---|
+| src/data_profiling.py | Reusable data profiling operations | Complete |
+| docs/data_quality_report.md | Comprehensive data quality assessment | Complete |
+| docs/data_dictionary.md | Pre-cleaning technical reference | Complete |
+| docs/development_journal.md | Development history and technical decisions | Updated |
+
+### Phase 2 Version Control History
+
+| Commit | Description |
+|---|---|
+| 17daf7b | Implement initial data profiling and missing value investigation |
+| a1a89b6 | Document project development and initial data profiling findings |
+| 1b9579c | Add duplicate and primary key validation |
+| 2ef0992 | Refactor data profiling into reusable functions |
+| 30df406 | Add categorical and numerical data profiling |
+| fce1b5b | Document identifier validation, refactoring and profiling findings |
+| 4387fd7 | Complete SPARCS profiling and data type investigation |
+| 96c887b | Document comprehensive data quality assessment |
+| abd2c60 | Document source fields, derived variables and KPI definitions |
+
+### Phase 2 Accomplishments
+
+- Profiled 2,298,503 records across two independent healthcare datasets.
+- Documented 83 original source fields.
+- Developed reusable Python profiling functions.
+- Validated UCI patient and encounter identifiers.
+- Investigated missing-value representations.
+- Identified inconsistent data types.
+- Assessed categorical and numerical distributions.
+- Documented data quality issues and proposed resolutions.
+- Established 25 proposed derived variables.
+- Established 20 proposed KPI definitions.
+- Maintained Git version control throughout development.
+- Preserved original raw datasets.
+
+### Phase 2 Acceptance Criteria
+
+- [x] Both complete datasets successfully profiled.
+- [x] Dataset dimensions verified.
+- [x] Missing-value representations investigated.
+- [x] UCI identifier integrity assessed.
+- [x] Categorical distributions evaluated.
+- [x] Numerical ranges evaluated.
+- [x] Mixed-data-type issues investigated.
+- [x] Data quality findings documented.
+- [x] Pre-cleaning data dictionary completed.
+- [x] Analytical limitations documented.
+- [x] Profiling code and primary deliverables committed to GitHub.
+
+### Outstanding Implementation Requirements
+
+The completion of Phase 2 does not indicate that the datasets have been cleaned or that the proposed transformations have been implemented.
+
+The following requirements will be addressed during subsequent phases:
+
+- Final verification of source definitions and classification mappings.
+- Implementation of column-specific missing-value handling.
+- Standardization of data types and column names.
+- Diagnosis category development.
+- Readmission eligibility rules.
+- Derived variable implementation.
+- Automated validation and regression testing.
+- Database schema development.
+- Record count and financial reconciliation.
+
+The README checkpoint update and final journal commit remain pending.
+
+---
 
 ## Current Project Status
+
+### Completed Tasks
 
 - [x] Business understanding
 - [x] Preliminary business requirements
@@ -560,9 +1037,15 @@ The function calculates:
 - [x] Code refactoring and modularization
 - [x] Categorical value assessment
 - [x] Numerical range validation
-- [ ] SPARCS data profiling
-- [ ] Data quality report
-- [ ] Data dictionary
+- [x] SPARCS data profiling
+- [x] Data quality report
+- [x] Data dictionary
+- [x] Phase 2 technical acceptance
+
+### Remaining Tasks
+
+- [ ] Phase 2 README checkpoint update
+- [ ] Phase 2 journal and README commit
 - [ ] Data cleaning and transformation
 - [ ] Database design and ETL
 - [ ] SQL analysis
@@ -575,13 +1058,59 @@ The function calculates:
 - [ ] Final documentation and README
 - [ ] Final release
 
-### Current Progress
+### Project Phase Progress
 
-- **Phase 0 — Business Understanding:** 100%
-- **Phase 1 — Environment and Data Acquisition:** 100%
-- **Phase 2 — Data Profiling and Assessment:** 70%
-- **UCI Initial Data Profiling:** 100%
-- **Current Branch:** `feature/data-preparation`
-- **Latest Profiling Commit:** `30df406`
+| Phase | Description | Progress | Status |
+|---|---|---:|---|
+| 0 | Business Understanding | 100% | Complete |
+| 1 | Environment and Data Acquisition | 100% | Complete |
+| 2 | Data Profiling and Quality Assessment | 100% | Complete |
+| 3 | Data Cleaning and Transformation | 0% | Next |
+| 4 | PostgreSQL Database Design and ETL | 0% | Pending |
+| 5 | SQL Analysis | 0% | Pending |
+| 6 | Exploratory Data Analysis | 0% | Pending |
+| 7 | Statistical Analysis | 0% | Pending |
+| 8 | Excel Analysis and KPI Validation | 0% | Pending |
+| 9 | Tableau Dashboard Development | 0% | Pending |
+| 10 | Executive Summary and Recommendations | 0% | Pending |
+| 11 | Final Testing, Documentation and Release | 0% | Pending |
 
-**Next Assignment:** 2.6 — SPARCS Data Profiling
+### Current Development Information
+
+- **Current branch:** `feature/data-preparation`
+- **Latest confirmed commit:** `abd2c60`
+- **Latest completed phase:** Phase 2
+- **Next development phase:** Phase 3
+- **Raw records profiled:** 2,298,503
+- **Original fields documented:** 83
+- **Proposed derived variables:** 25
+- **Proposed KPI definitions:** 20
+
+---
+
+## Next Phase — Data Cleaning and Transformation
+
+### Objective
+
+Develop reproducible Python data cleaning pipelines that transform the original healthcare datasets into validated, standardized datasets suitable for PostgreSQL ingestion and analytical reporting.
+
+### Planned Activities
+
+- Establish data cleaning script structure.
+- Implement controlled CSV ingestion.
+- Standardize column names.
+- Implement missing-value handling.
+- Standardize categorical classifications.
+- Correct inconsistent data types.
+- Validate numerical ranges.
+- Develop diagnosis categories.
+- Implement derived analytical variables.
+- Establish readmission eligibility rules.
+- Export processed datasets.
+- Implement automated data validation.
+- Reconcile raw and processed dataset counts.
+- Update technical documentation.
+
+**Next Assignment:** 3.1 — Data Cleaning Pipeline Setup
+
+**Project Status:** Active development
