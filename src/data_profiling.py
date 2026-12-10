@@ -91,6 +91,53 @@ def validate_identifiers(df) :
     additional_encounters = unique_encounters - unique_patient_nbr
     print("\nEncounters beyond the first visit:", additional_encounters)
 
+# Categorical profiling logic
+def assess_categorical_values(df, categorical_columns) :
+    for col in categorical_columns :
+        print(f"\n================={col}==================")
+
+        # unique_values
+        unique_vals = df[col].unique()
+        print("\nUnique values:", unique_vals)
+
+        # number of distinct values (including missing values)
+        num_distinct = df[col].nunique(dropna=False)
+        print("Number of distinct values:", num_distinct)
+
+        # Frequency count
+        freq_counts = df[col].value_counts(dropna=False)
+        print("\nFrequent values:")
+        print(freq_counts)
+
+        # Percentage distribution
+        percent_distribution = (df[col].value_counts(normalize=True, dropna=False) * 100).round(2)
+        print("\nPercent distribution (%):")
+        print(percent_distribution)
+
+# numerical profiling logic
+def validate_numerical_ranges(df, numerical_columns) :
+    for col in numerical_columns :
+        print(f"\n================{col}==================")
+
+        min_val = df[col].min()
+        max_val = df[col].max()
+        mean_val = round(df[col].mean(),2)
+        median_val = round(df[col].median(),2)
+        std_val = round(df[col].std(),2)
+        missing_val = df[col].isnull().sum()
+        negative_val = (df[col] < 0).sum()
+        zero_count = (df[col] == 0).sum()
+
+        print(f"Minimum value: {min_val}")
+        print(f"Maximum value: {max_val}")
+        print(f"Mean value: {mean_val}")
+        print(f"Median value: {median_val}")
+        print(f"Standard deviation: {std_val}")
+        print(f"Missing value: {missing_val}")
+        print(f"Negative value: {negative_val}")
+        print(f"Zero-count: {zero_count}")
+
+
 def main():
     file_path = "data/raw/uci_diabetes/diabetic_data.csv"
 
@@ -105,6 +152,34 @@ def main():
     investigate_ingestion(df, file_path, cols_to_check)
 
     validate_identifiers(df)
+
+    categorical_columns = [
+        "race",
+        "gender",
+        "age",
+        "readmitted",
+        "change",
+        "diabetesMed",
+        "admission_type_id",
+        "discharge_disposition_id",
+        "admission_source_id"
+    ]
+
+    assess_categorical_values(df, categorical_columns)
+
+    numerical_columns = [
+        "time_in_hospital",
+        "num_lab_procedures",
+        "num_procedures",
+        "num_medications",
+        "number_outpatient",
+        "number_emergency",
+        "number_inpatient",
+        "number_diagnoses"
+    ]
+    validate_numerical_ranges(df, numerical_columns)
+
+
 
 if __name__ == "__main__":
     main()
