@@ -295,6 +295,254 @@ The investigation helped me establish a more reliable approach to missing-value 
 - Improve consistency of output formatting.
 
 ---
+**Next assignment:** 2.3 — Duplicate and Primary Key Validation
+
+## Entry 007 — Duplicate and Primary Key Validation
+
+### Objective
+
+Validate the integrity of encounter and patient identifiers and determine the relationship between patients and hospital encounters.
+
+### Implementation
+
+- Used `.duplicated().sum()` to identify duplicate records and encounter identifiers.
+- Used `.isnull().sum()` to identify missing identifiers.
+- Used `.nunique()` to calculate unique encounters and patients.
+- Used `.value_counts()` with Boolean filtering to identify patients with multiple encounters.
+- Calculated the number of encounters beyond the first recorded encounter per patient.
+
+### Results
+
+| Validation | Result |
+|---|---:|
+| Total encounters | 101,766 |
+| Duplicate rows | 0 |
+| Duplicate encounter IDs | 0 |
+| Missing encounter IDs | 0 |
+| Missing patient identifiers | 0 |
+| Unique patients | 71,518 |
+| Patients with multiple encounters | 16,773 |
+| Additional encounters | 30,248 |
+
+### Technical Decisions
+
+The `encounter_id` field is suitable as the primary key for the encounters table because it uniquely identifies each encounter.
+
+The `patient_nbr` field cannot serve as the primary key for the encounters table because patients may have multiple hospital encounters. Instead, it can serve as a foreign key referencing a separate patients table.
+
+### Business Significance
+
+Approximately 23.45% of unique patients have multiple recorded encounters. This population provides an opportunity to investigate recurring healthcare utilization and potential associations with early readmission.
+
+Additional encounters should not automatically be classified as readmissions because the dataset does not provide exact encounter dates.
+
+### Lessons Learned
+
+- Understanding dataset granularity is essential before designing a database.
+- Primary keys must uniquely identify records.
+- Repeat encounters and early readmissions are different metrics.
+- Identifier integrity does not guarantee overall data quality.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `1b9579c`
+- Message: `Add duplicate and primary key validation`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 008 — Data Profiling Refactoring and Modularization
+
+### Objective
+
+Improve the maintainability, readability, and reusability of the data profiling script before introducing the second healthcare dataset.
+
+### Problem Identified
+
+As additional profiling requirements were implemented, the script was becoming increasingly monolithic. Keeping all operations within a single execution block would make future development, testing, and maintenance more difficult.
+
+### Implementation
+
+Refactored the existing profiling operations into independent functions:
+
+| Function | Responsibility |
+|---|---|
+| `load_data()` | Load CSV datasets |
+| `inspect_structure()` | Examine dataset dimensions, columns, and data types |
+| `assess_missing_values()` | Identify missing values and missing-value placeholders |
+| `investigate_ingestion()` | Investigate Pandas missing-value interpretation |
+| `validate_identifiers()` | Validate UCI encounter and patient identifiers |
+| `main()` | Coordinate program execution |
+
+Implemented the Python entry-point convention:
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+### Technical Decisions
+
+- Applied the single-responsibility principle.
+- Used function parameters instead of unnecessary hardcoded values.
+- Centralized CSV ingestion.
+- Separated execution logic from profiling operations.
+- Retained dataset-specific identifier validation separately from general profiling functions.
+
+### Challenges and Solutions
+
+During refactoring, I encountered challenges with function scope, indentation, parameter passing, default arguments, and the placement of the program entry point.
+
+These issues were resolved by separating function definitions from function calls and using `main()` to control execution.
+
+### Testing and Validation
+
+Executed the refactored script and compared the results against the original implementation.
+
+Verified that the following remained unchanged:
+
+- Dataset dimensions.
+- Missing-value counts.
+- Missing-value percentages.
+- Ingestion investigation results.
+- Duplicate counts.
+- Unique patient and encounter counts.
+
+No changes to the underlying dataset were made.
+
+### Lessons Learned
+
+- Refactoring improves code structure without intentionally changing functionality.
+- Functions improve maintainability and reduce code duplication.
+- Parameterization allows functions to support multiple datasets.
+- Regression validation helps identify unintended changes after refactoring.
+- Automated regression testing remains a future improvement.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `2ef0992`
+- Message: `Refactor data profiling into reusable functions`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 009 — Categorical Data Profiling
+
+### Objective
+
+Investigate categorical distributions, identify unexpected values, and establish preliminary business metrics.
+
+### Implementation
+
+Developed the reusable `assess_categorical_values()` function.
+
+The function accepts a DataFrame and a list of categorical columns and calculates:
+
+- Unique values.
+- Number of distinct categories.
+- Category frequency counts.
+- Percentage distributions.
+- Missing-value categories.
+
+Used the following Pandas methods:
+
+- `.unique()`
+- `.nunique(dropna=False)`
+- `.value_counts(dropna=False)`
+- `.value_counts(normalize=True, dropna=False)`
+
+### Results
+
+| Column | Distinct Categories |
+|---|---:|
+| Race | 6 |
+| Gender | 3 |
+| Age | 10 |
+| Readmitted | 3 |
+| Medication change | 2 |
+| Diabetes medication | 2 |
+| Admission type | 8 |
+| Discharge disposition | 26 |
+| Admission source | 17 |
+
+### Preliminary Readmission Distribution
+
+| Readmission Status | Encounters | Percentage |
+|---|---:|---:|
+| No recorded readmission | 54,864 | 53.91% |
+| Readmission after 30 days | 35,545 | 34.93% |
+| Readmission under 30 days | 11,357 | 11.16% |
+| Total | 101,766 | 100.00% |
+
+### Additional Findings
+
+- 47,011 encounters involved a recorded medication change.
+- 78,363 encounters involved diabetes medication.
+- 2,273 encounters contained an unknown race represented by `?`.
+- Three encounters contained an `Unknown/Invalid` gender value.
+- Admission and discharge identifiers require interpretation using the supplied mapping file.
+
+### Challenges and Solutions
+
+Initially, I incorrectly divided normalized category frequencies by the number of distinct categories.
+
+I learned that `normalize=True` already divides category frequencies by the total number of included observations. Multiplying the normalized result by 100 produces the percentage distribution.
+
+I also corrected the distinct-category calculation to include missing values.
+
+### Business Significance
+
+The preliminary early readmission rate is 11.16% across all recorded encounters.
+
+This provides an initial baseline for future analysis involving patient demographics, medication changes, discharge disposition, and previous healthcare utilization.
+
+The final readmission KPI may differ after eligibility rules and discharge-related exclusions are established.
+
+### Lessons Learned
+
+- Categorical profiling identifies data quality issues and business-relevant distributions.
+- Numerical identifiers may represent categorical information.
+- Percentage calculations require an appropriate denominator.
+- Rounded percentages can conceal small populations, making frequency counts important.
+- Unknown categories should be investigated rather than automatically removed.
+
+### Version Control
+
+- Branch: `feature/data-preparation`
+- Commit: `30df406`
+- Message: `Add categorical and numerical data profiling`
+- Status: Completed and pushed to GitHub.
+
+---
+
+## Entry 010 — Numerical Data Profiling
+
+### Objective
+
+Assess numerical distributions, identify potentially invalid values, and establish preliminary hospital utilization metrics.
+
+### Implementation
+
+Developed the reusable `validate_numerical_ranges()` function.
+
+The function calculates:
+
+- Minimum.
+- Maximum.
+- Mean.
+- Median.
+- Standard deviation.
+- Missing-value count.
+- Negative-value count.
+- Zero-value count.
+
+### Results
+
+| Numerical Field | Min | Max | Mean | Median | Std. Dev. |
+|---|---:|---:|---:|---:|---:|
+| Length
 
 ## Current Project Status
 
@@ -308,20 +556,32 @@ The investigation helped me establish a more reliable approach to missing-value 
 - [x] Initial UCI data profiling
 - [x] Missing data assessment
 - [x] Data ingestion investigation
-- [ ] Duplicate and primary key validation
-- [ ] Categorical value assessment
-- [ ] Numerical range validation
+- [x] Duplicate and primary key validation
+- [x] Code refactoring and modularization
+- [x] Categorical value assessment
+- [x] Numerical range validation
 - [ ] SPARCS data profiling
 - [ ] Data quality report
 - [ ] Data dictionary
 - [ ] Data cleaning and transformation
 - [ ] Database design and ETL
 - [ ] SQL analysis
+- [ ] Exploratory data analysis
 - [ ] Statistical analysis
-- [ ] Excel analysis
+- [ ] Excel analysis and KPI validation
 - [ ] Tableau dashboards
-- [ ] Executive summary
-- [ ] Final testing and release
+- [ ] Executive summary and business recommendations
+- [ ] Automated testing and validation
+- [ ] Final documentation and README
+- [ ] Final release
 
-**Next assignment:** 2.3 — Duplicate and Primary Key Validation
+### Current Progress
 
+- **Phase 0 — Business Understanding:** 100%
+- **Phase 1 — Environment and Data Acquisition:** 100%
+- **Phase 2 — Data Profiling and Assessment:** 70%
+- **UCI Initial Data Profiling:** 100%
+- **Current Branch:** `feature/data-preparation`
+- **Latest Profiling Commit:** `30df406`
+
+**Next Assignment:** 2.6 — SPARCS Data Profiling
