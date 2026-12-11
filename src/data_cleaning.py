@@ -1,6 +1,24 @@
 from pathlib import Path
 import pandas as pd
 
+def load_uci_data(file_path):
+    df = pd.read_csv(
+        file_path,
+        keep_default_na=False,
+        na_values=["?"],
+        dtype={"payer_code": "string"}
+    )
+    return df
+
+
+def load_sparcs_data(file_path):
+    df = pd.read_csv(
+        file_path,
+        dtype={"Birth Weight": "string"},
+        low_memory=False
+    )
+    return df
+
 
 def main():
     project_root = Path(__file__).resolve().parent.parent
@@ -24,6 +42,25 @@ def main():
     print("\nProcessed paths configured")
     print(f" - UCI: {uci_processed_path}")
     print(f" - Sparcs: {sparcs_processed_path}")
+
+    uci_df = load_uci_data(uci_raw_path)
+
+    print("\n--- UCI Ingestion Validation ---")
+    print(f"Rows: {uci_df.shape[0]}")
+    print(f"Columns: {uci_df.shape[1]}")
+    print(f"max_glu_serum literal 'None': {(uci_df['max_glu_serum'] == 'None').sum()}")
+    print(f"A1Cresult literal 'None': {(uci_df['A1Cresult'] == 'None').sum()}")
+    print(f"Missing race values: {uci_df['race'].isnull().sum()}")
+    print(f"Missing weight values: {uci_df['weight'].isnull().sum()}")
+
+    sparcs_df = load_sparcs_data(sparcs_raw_path)
+
+    print("\n--- SPARCS Ingestion Validation ---")
+    print(f"Rows: {sparcs_df.shape[0]}")
+    print(f"Columns: {sparcs_df.shape[1]}")
+    print(f"Birth Weight dtype: {sparcs_df['Birth Weight'].dtype}")
+    print(f"Missing Birth Weight: {sparcs_df['Birth Weight'].isnull().sum()}")
+    print(f"Unknown Birth Weight: {(sparcs_df['Birth Weight'] == 'UNKN').sum()}")
 
 if __name__ == "__main__":
     main()
