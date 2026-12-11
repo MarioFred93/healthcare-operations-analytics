@@ -19,6 +19,18 @@ def load_sparcs_data(file_path):
     )
     return df
 
+def standardize_column_names(df):
+    df = df.copy(deep=False)
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+        .str.replace(" ", "_", regex=False)
+        .str.replace("-", "_", regex=False)
+
+    )
+    return df
+
 
 def main():
     project_root = Path(__file__).resolve().parent.parent
@@ -61,6 +73,20 @@ def main():
     print(f"Birth Weight dtype: {sparcs_df['Birth Weight'].dtype}")
     print(f"Missing Birth Weight: {sparcs_df['Birth Weight'].isnull().sum()}")
     print(f"Unknown Birth Weight: {(sparcs_df['Birth Weight'] == 'UNKN').sum()}")
+
+    uci_df = standardize_column_names(uci_df)
+    sparcs_df = standardize_column_names(sparcs_df)
+
+    print("\n--- Column Name Standardization Validation ---")
+    print("UCI columns:", uci_df.columns.tolist())
+    print("\nSPARCS columns:", sparcs_df.columns.tolist())
+
+    print(f"\nUCI duplicate columns: {uci_df.columns.duplicated().sum()}")
+    print(f"UCI dimensions: {uci_df.shape}")
+
+    print(f"\nSPARCS duplicate columns: {sparcs_df.columns.duplicated().sum()}")
+    print(f"SPARCS dimensions: {sparcs_df.shape}")
+
 
 if __name__ == "__main__":
     main()
