@@ -31,6 +31,28 @@ def standardize_column_names(df):
     )
     return df
 
+def assess_empty_strings(df):
+    text_cols = df.select_dtypes(include=["object", "string"]).columns
+
+    for col in text_cols:
+        empty_count = df[col].str.strip().eq("").sum()
+        print(f"{col}: {empty_count}")
+
+def validate_missing_values(df):
+    missing_count = df.isnull().sum()
+    missing_pct = (df.isnull().mean() * 100).round(2)
+
+    missing_summary = pd.DataFrame({
+        "Missing count": missing_count,
+        "Missing %": missing_pct
+    })
+
+    # Filter to only columns with at least one missing value and sort highest to lowest
+    missing_summary = missing_summary[missing_summary["Missing count"] > 0]
+    missing_summary = missing_summary.sort_values(by="Missing count", ascending=False)
+
+    print(missing_summary)
+
 
 def main():
     project_root = Path(__file__).resolve().parent.parent
@@ -86,6 +108,18 @@ def main():
 
     print(f"\nSPARCS duplicate columns: {sparcs_df.columns.duplicated().sum()}")
     print(f"SPARCS dimensions: {sparcs_df.shape}")
+
+    print("\n--- UCI Empty String Assessment ---")
+    assess_empty_strings(uci_df)
+
+    print("\n--- SPARCS Empty String Assessment ---")
+    assess_empty_strings(sparcs_df)
+
+    print("\n--- UCI Missing Value Validation ---")
+    validate_missing_values(uci_df)
+
+    print("\n--- SPARCS Missing Value Validation ---")
+    validate_missing_values(sparcs_df)
 
 
 if __name__ == "__main__":
